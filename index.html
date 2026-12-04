@@ -1,1 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScholarTrack - Scholarship Management System</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#26364a}
+.sidebar{position:fixed;top:0;left:0;width:245px;height:100vh;background:#172b4d;color:white;padding:24px 15px}
+.brand{font-size:21px;font-weight:bold;margin:8px 8px 35px}
+.brand span{color:#62d6c4}
+.nav{display:block;width:100%;padding:14px;border:0;background:none;color:#d6e1f0;text-align:left;border-radius:8px;margin:7px 0;cursor:pointer;font-size:15px}
+.nav:hover,.nav.active{background:#2b4b75;color:white}
+.main{margin-left:245px;padding:30px}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:25px}
+.top h1{margin:0;font-size:27px}
+.muted{color:#8593a6;font-size:13px;margin-top:7px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+.stat,.panel{background:white;border-radius:12px;padding:22px;box-shadow:0 3px 15px #1b365010}
+.stat p{color:#8290a3;margin:0 0 12px}
+.stat h2{margin:0;font-size:29px;color:#203e68}
+.panel{margin-bottom:22px}
+button{cursor:pointer}
+.primary{background:#2465a8;color:white;border:0;padding:11px 17px;border-radius:7px;font-weight:bold}
+.primary:hover{background:#174c85}
+.danger{background:#ffe9e9;color:#bd3c3c;border:0;padding:8px 10px;border-radius:6px}
+.edit{background:#e6f2ff;color:#17649c;border:0;padding:8px 10px;border-radius:6px}
+.approve{background:#e1f6e9;color:#187548;border:0;padding:8px 10px;border-radius:6px}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:13px 11px;border-bottom:1px solid #edf0f4;font-size:14px}
+th{background:#f8fafc;color:#718096}
+.table-wrap{overflow-x:auto}
+input,select,textarea{padding:11px;border:1px solid #dce3eb;border-radius:7px;width:100%;font-size:14px;margin:6px 0 14px;font-family:inherit}
+textarea{min-height:75px;resize:vertical}
+label{font-size:13px;font-weight:bold;color:#526174}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal{display:none;position:fixed;inset:0;background:#0008;z-index:5;align-items:center;justify-content:center;padding:15px}
+.modal-box{background:white;padding:25px;border-radius:13px;width:100%;max-width:560px;max-height:90vh;overflow:auto}
+.modal-box h2{margin-top:0}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.tag{display:inline-block;padding:6px 9px;border-radius:20px;font-size:12px;font-weight:bold;background:#edf0f5;color:#526174}
+.tag.Approved{background:#e1f6e9;color:#187548}
+.tag.Pending{background:#fff3d9;color:#956000}
+.tag.Rejected{background:#ffe6e6;color:#b33131}
+.section{display:none}
+.section.active{display:block}
+.empty{text-align:center;padding:30px;color:#8290a3}
+.search{max-width:300px}
+@media(max-width:850px){
+.sidebar{position:relative;width:100%;height:auto;padding:12px;display:flex;flex-wrap:wrap;gap:4px}
+.brand{width:100%;margin:0 0 8px}
+.nav{width:auto;padding:10px;font-size:13px}
+.main{margin-left:0;padding:17px}
+.stats{grid-template-columns:1fr 1fr}
+}
+@media(max-width:480px){.form-grid{grid-template-columns:1fr}.stats{gap:9px}.stat{padding:14px}}
+@media print{
+.sidebar,.no-print,button{display:none!important}
+.main{margin:0;padding:10px}
+.section{display:none!important}
+#reports{display:block!important}
+}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+<div class="brand">✦ Scholar<span>Track</span></div>
+<button class="nav active" data-page="dashboard">▦ Dashboard</button>
+<button class="nav" data-page="students">♙ Students</button>
+<button class="nav" data-page="scholarships">✦ Scholarships</button>
+<button class="nav" data-page="applications">▤ Applications</button>
+<button class="nav" data-page="reports">▥ Reports</button>
+</aside>
+
+<main class="main">
+<header class="top">
+<div><h1 id="pageTitle">Dashboard</h1>
+<p class="muted">Student Scholarship Application Management System</p></div>
+<div id="today"></div>
+</header>
+
+<section id="dashboard" class="section active">
+<div class="stats">
+<div class="stat"><p>Total Students</p><h2 id="studentCount">0</h2></div>
+<div class="stat"><p>Scholarship Programs</p><h2 id="scholarshipCount">0</h2></div>
+<div class="stat"><p>Total Applications</p><h2 id="applicationCount">0</h2></div>
+<div class="stat"><p>Approved Applications</p><h2 id="approvedCount">0</h2></div>
+</div>
+<div class="panel">
+<h3>Welcome to ScholarTrack</h3>
+<p class="muted">Manage student information, scholarship programs, and applications in one place.</p>
+</div>
+<div class="panel">
+<h3>Recent Applications</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Student</th><th>Scholarship</th><th>Date</th><th>Status</th></tr></thead>
+<tbody id="recentRows"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="students" class="section">
+<div class="panel">
+<div class="top"><div><h3>Student Records</h3><p class="muted">Manage registered students</p></div>
+<button class="primary no-print" onclick="openForm('students')">+ Add Student</button></div>
+<input class="search" id="studentSearch" placeholder="Search student..." oninput="renderStudents()">
+<div class="table-wrap"><table>
+<thead><tr><th>Student Name</th><th>Student ID</th><th>Course</th><th>Year</th><th>Actions</th></tr></thead>
+<tbody id="studentRows"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="scholarships" class="section">
+<div class="panel">
+<div class="top"><div><h3>Scholarship Programs</h3><p class="muted">Manage available scholarships</p></div>
+<button class="primary no-print" onclick="openForm('scholarships')">+ Add Scholarship</button></div>
+<div class="table-wrap"><table>
+<thead><tr><th>Scholarship Name</th><th>Amount</th><th>Description</th><th>Actions</th></tr></thead>
+<tbody id="scholarshipRows"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="applications" class="section">
+<div class="panel">
+<div class="top"><div><h3>Scholarship Applications</h3><p class="muted">Review and manage student applications</p></div>
+<button class="primary no-print" onclick="openForm('applications')">+ New Application</button></div>
+<div class="table-wrap"><table>
+<thead><tr><th>Student</th><th>Scholarship</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody id="applicationRows"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="reports" class="section">
+<div class="panel">
+<h2>Scholarship Summary Report</h2>
+<p>Total Students: <b id="rStudents">0</b></p>
+<p>Scholarship Programs: <b id="rScholarships">0</b></p>
+<p>Total Applications: <b id="rApplications">0</b></p>
+<p>Approved: <b id="rApproved">0</b></p>
+<p>Pending: <b id="rPending">0</b></p>
+<p>Rejected: <b id="rRejected">0</b></p>
+<button class="primary no-print" onclick="window.print()">Print Report</button>
+</div>
+</section>
+</main>
+
+<div class="modal" id="modal">
+<div class="modal-box">
+<h2 id="formTitle">Add Record</h2>
+<form id="recordForm">
+<div id="formFields"></div>
+<div class="actions">
+<button class="primary" type="submit">Save Record</button>
+<button class="danger" type="button" onclick="closeForm()">Cancel</button>
+</div>
+</form>
+</div>
+</div>
+
+<script>
+const load=k=>JSON.parse(localStorage.getItem("st_"+k)||"[]");
+const save=(k,v)=>localStorage.setItem("st_"+k,JSON.stringify(v));
+let students=load("students"),scholarships=load("scholarships"),applications=load("applications");
+let currentType="",editingId=null;
+const makeId=()=>Date.now().toString()+Math.random().toString(16).slice(2,7);
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("today").textContent=new Date().toLocaleDateString();
+
+document.querySelectorAll(".nav").forEach(btn=>{
+btn.onclick=()=>{
+document.querySelectorAll(".nav").forEach(b=>b.classList.remove("active"));
+document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+btn.classList.add("active");
+document.getElementById(btn.dataset.page).classList.add("active");
+document.getElementById("pageTitle").textContent=btn.textContent.trim();
+refresh();
+};
+});
+
+function openForm(type,recordId=null){
+currentType=type;editingId=recordId;
+const data=type==="students"?students:type==="scholarships"?scholarships:applications;
+const r=recordId?data.find(x=>x.id===recordId):{};
+document.getElementById("formTitle").textContent=(recordId?"Edit ":"Add ")+type.slice(0,-1);
+const field=(name,label,inputType="text",value="")=>`<div><label>${label}</label><input name="${name}" type="${inputType}" value="${safe(value)}" required></div>`;
+let html="";
+if(type==="students"){
+html=`<div class="form-grid">
+${field("name","Full Name","text",r.name)}
+${field("studentId","Student ID","text",r.studentId)}
+${field("email","Email Address","email",r.email)}
+${field("course","Course / Program","text",r.course)}
+${field("year","Year Level","text",r.year)}
+${field("contact","Contact Number","tel",r.contact)}
+</div>`;
+}
+if(type==="scholarships"){
+html=`<div class="form-grid">
+${field("name","Scholarship Name","text",r.name)}
+${field("amount","Grant Amount (PHP)","number",r.amount)}
+<div style="grid-column:1/-1"><label>Description / Eligibility</label>
+<textarea name="description" required>${safe(r.description||"")}</textarea></div>
+</div>`;
+}
+if(type==="applications"){
+html=`<div class="form-grid">
+<div><label>Student</label><select name="studentId" required>
+<option value="">Select student</option>
+${students.map(s=>`<option value="${safe(s.id)}" ${r.studentId===s.id?"selected":""}>${safe(s.name)} (${safe(s.studentId)})</option>`).join("")}
+</select></div>
+<div><label>Scholarship Program</label><select name="scholarshipId" required>
+<option value="">Select scholarship</option>
+${scholarships.map(s=>`<option value="${safe(s.id)}" ${r.scholarshipId===s.id?"selected":""}>${safe(s.name)}</option>`).join("")}
+</select></div>
+${field("date","Application Date","date",r.date||new Date().toISOString().slice(0,10))}
+<div><label>Application Status</label><select name="status">
+${["Pending","Approved","Rejected"].map(s=>`<option ${r.status===s?"selected":""}>${s}</option>`).join("")}
+</select></div>
+</div>`;
+}
+document.getElementById("formFields").innerHTML=html;
+document.getElementById("modal").style.display="flex";
+}
+function closeForm(){document.getElementById("modal").style.display="none";}
+
+document.getElementById("recordForm").onsubmit=e=>{
+e.preventDefault();
+const values=Object.fromEntries(new FormData(e.target).entries());
+const data=currentType==="students"?students:currentType==="scholarships"?scholarships:applications;
+if(editingId){
+const index=data.findIndex(x=>x.id===editingId);
+data[index]={...data[index],...values};
+}else data.push({id:makeId(),...values});
+save(currentType,data);
+closeForm();refresh();
+};
+
+function removeRecord(type,id){
+if(!confirm("Are you sure you want to delete this record?"))return;
+if(type==="students"){
+if(applications.some(a=>a.studentId===id)){alert("This student has applications. Delete those applications first.");return;}
+students=students.filter(x=>x.id!==id);
+}else if(type==="scholarships"){
+if(applications.some(a=>a.scholarshipId===id)){alert("This scholarship has applications. Delete those applications first.");return;}
+scholarships=scholarships.filter(x=>x.id!==id);
+}else applications=applications.filter(x=>x.id!==id);
+save(type,type==="students"?students:type==="scholarships"?scholarships:applications);
+refresh();
+}
+function studentName(id){return students.find(x=>x.id===id)?.name||"Unknown";}
+function scholarshipName(id){return scholarships.find(x=>x.id===id)?.name||"Unknown";}
+
+function renderStudents(){
+const q=(document.getElementById("studentSearch")?.value||"").toLowerCase();
+document.getElementById("studentRows").innerHTML=students.filter(s=>(s.name+" "+s.studentId+" "+s.course).toLowerCase().includes(q)).map(s=>`
+<tr><td>${safe(s.name)}</td><td>${safe(s.studentId)}</td><td>${safe(s.course)}</td><td>${safe(s.year)}</td>
+<td><div class="actions"><button class="edit" onclick="openForm('students','${s.id}')">Edit</button>
+<button class="danger" onclick="removeRecord('students','${s.id}')">Delete</button></div></td></tr>`).join("")||'<tr><td colspan="5" class="empty">No student records found.</td></tr>';
+}
+function renderScholarships(){
+document.getElementById("scholarshipRows").innerHTML=scholarships.map(s=>`
+<tr><td>${safe(s.name)}</td><td>₱${Number(s.amount).toLocaleString("en-PH")}</td><td>${safe(s.description)}</td>
+<td><div class="actions"><button class="edit" onclick="openForm('scholarships','${s.id}')">Edit</button>
+<button class="danger" onclick="removeRecord('scholarships','${s.id}')">Delete</button></div></td></tr>`).join("")||'<tr><td colspan="4" class="empty">No scholarship programs added.</td></tr>';
+}
+function renderApplications(){
+document.getElementById("applicationRows").innerHTML=applications.map(a=>`
+<tr><td>${safe(studentName(a.studentId))}</td><td>${safe(scholarshipName(a.scholarshipId))}</td><td>${safe(a.date)}</td>
+<td><span class="tag ${safe(a.status)}">${safe(a.status)}</span></td>
+<td><div class="actions"><button class="edit" onclick="openForm('applications','${a.id}')">Edit</button>
+<button class="danger" onclick="removeRecord('applications','${a.id}')">Delete</button></div></td></tr>`).join("")||'<tr><td colspan="5" class="empty">No applications found.</td></tr>';
+}
+function refresh(){
+students=load("students");scholarships=load("scholarships");applications=load("applications");
+const count=status=>applications.filter(a=>a.status===status).length;
+const approved=count("Approved"),pending=count("Pending"),rejected=count("Rejected");
+document.getElementById("studentCount").textContent=students.length;
+document.getElementById("scholarshipCount").textContent=scholarships.length;
+document.getElementById("applicationCount").textContent=applications.length;
+document.getElementById("approvedCount").textContent=approved;
+document.getElementById("rStudents").textContent=students.length;
+document.getElementById("rScholarships").textContent=scholarships.length;
+document.getElementById("rApplications").textContent=applications.length;
+document.getElementById("rApproved").textContent=approved;
+document.getElementById("rPending").textContent=pending;
+document.getElementById("rRejected").textContent=rejected;
+renderStudents();renderScholarships();renderApplications();
+document.getElementById("recentRows").innerHTML=applications.slice(-5).reverse().map(a=>`
+<tr><td>${safe(studentName(a.studentId))}</td><td>${safe(scholarshipName(a.scholarshipId))}</td><td>${safe(a.date)}</td><td><span class="tag ${safe(a.status)}">${safe(a.status)}</span></td></tr>`).join("")||'<tr><td colspan="4" class="empty">No applications yet.</td></tr>';
+}
+refresh();
+</script>
+</body>
+</html>
 
